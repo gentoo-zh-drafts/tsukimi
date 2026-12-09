@@ -1,14 +1,20 @@
 name: Sync with upstream
 on:
-  push:
-  schedule:
-    - cron: "12 * * * *"
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "upstream tag to build (empty = every new tag the filter matches)"
+        required: false
 
 jobs:
   sync-mirror:
     runs-on: ubuntu-latest
     steps:
+      # tag-filter is pasted into the action's bash unquoted
+      - name: Check tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: '[[ $TAG =~ ^[A-Za-z0-9._+/-]*$ ]]'
       - name: Update mirror
         uses: projg2/crate-dist-mirror-action@v2
         with:
@@ -16,4 +22,4 @@ jobs:
           # upstream became a cargo workspace in 26.8.3; pycargoebuild refuses
           # the root and wants a member, whose Cargo.lock covers all of them
           directories: crates/tsukimi
-          tag-filter: 'v[0-9]*'
+          tag-filter: ${{ inputs.tag || 'v[0-9]*' }}
